@@ -184,7 +184,12 @@ button:disabled {
         <div id="fileName" class="muted" style="margin-top: 10px;">No file selected</div>
       </label>
       <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
-      <div class="btns">
+      <div class="note">
+          <strong>Replace 1 in Column C with:</strong>
+          <label style="margin: 0 15px;"><input type="radio" name="replaceValue" value="" checked> Empty</label>
+          <label><input type="radio" name="replaceValue" value="9999"> 9999</label>
+        </div>
+        <div class="btns">
         <button id="processBtn" disabled>Process & Download ZIP</button>
         <button id="clearBtn" class="secondary">Clear</button>
       </div>
@@ -263,13 +268,13 @@ button:disabled {
       setFile(null);
     });
 
-    function normalizeThirdColumn(row) {
+    function normalizeThirdColumn(row, replacement) {
       if (!Array.isArray(row)) return row;
       const newRow = [...row];
       if (newRow.length >= 3) {
         const value = newRow[2];
         if (value === 1 || value === '1') {
-          newRow[2] = '';
+          newRow[2] = replacement;
         }
       }
       return newRow;
@@ -327,9 +332,10 @@ button:disabled {
           throw new Error('First sheet is empty.');
         }
 
+        const replacement = document.querySelector('input[name="replaceValue"]:checked').value === '9999' ? 9999 : '';
         const headerRow = insertBlankColumnBeforeC(allRows[0]);
         const dataRows = allRows.slice(1)
-          .map(normalizeThirdColumn)
+          .map(row => normalizeThirdColumn(row, replacement))
           .map(insertBlankColumnBeforeC);
         const chunks = splitArray(dataRows, CHUNK_SIZE);
 
@@ -381,7 +387,7 @@ button:disabled {
             <li>Rows per file: ${CHUNK_SIZE.toLocaleString()} صف بيانات</li>
             <li>Header kept, second row empty in each file</li>
             <li>Blank column inserted before column C in every output file</li>
-            <li>Any '1' in original column 3 replaced with empty</li>
+            <li>Any '1' in original column 3 replaced with ${replacement === 9999 ? '9999' : 'Empty'}</li>
           </ul>
           <strong>Generated files:</strong>
           <ul>${generatedNames.map(name => `<li>${escapeHtml(name)}</li>`).join('')}</ul>
